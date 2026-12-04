@@ -106,6 +106,25 @@
       background: var(--card-2);
       color: var(--text);
     }
+    .auto-hint {
+      font-size: 0.74rem;
+      color: #6ee7b7;
+      margin: -2px 0 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: #93c5fd;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0;
+      cursor: pointer;
+      text-decoration: underline;
+    }
     .presets {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -266,6 +285,20 @@
         </div>
       </div>
 
+      <div class="auto-hint">
+        <span id="trafficAutoLabel">Tráfico automático activado según hora y día.</span>
+        <button type="button" class="link-btn" id="btnResetAutoTraffic">Recalcular auto</button>
+      </div>
+
+      <div class="field" style="margin-bottom: 10px;">
+        <label for="vehicleSpeed">Media de velocidad del vehículo</label>
+        <select id="vehicleSpeed">
+          <option value="90">90 Km/h</option>
+          <option value="100" selected>100 Km/h</option>
+          <option value="120">120 Km/h</option>
+        </select>
+      </div>
+
       <div class="presets">
         <button type="button" class="preset-btn" data-time="13:30">13:30</button>
         <button type="button" class="preset-btn" data-time="15:30">15:30</button>
@@ -390,6 +423,8 @@
 
     const targetSelect = document.getElementById('targetTime');
     const trafficSelect = document.getElementById('trafficFactor');
+    const speedSelect = document.getElementById('vehicleSpeed');
+    const trafficAutoLabel = document.getElementById('trafficAutoLabel');
     const manualInput = document.getElementById('manualOrigin');
     const homeInput = document.getElementById('homeAddress');
     const statusMsg = document.getElementById('statusMsg');
@@ -397,6 +432,7 @@
 
     let map, routeLayer, limitMarker;
     let lastLimitCoords = null;
+    let isManualTrafficOverride = false;
 
     for (let h = 0; h < 24; h++) {
       for (let m = 0; m < 60; m += 15) {
@@ -410,6 +446,53 @@
         targetSelect.appendChild(opt);
       }
     }
+
+    function getAutoTrafficForDate(dateObj) {
+      const day = dateObj.getDay(); // 0 = domingo, 6 = sábado
+      const hour = dateObj.getHours() + dateObj.getMinutes() / 60;
+      const isWeekend = (day === 0 || day === 6);
+
+      if (hour < 6.5 || hour >= 22.5) {
+        return { value: '0.90', label: isWeekend ? 'Auto (finde noche): Fluido' : 'Auto (noche): Fluido' };
+      }
+
+      if (!isWeekend) {
+        // Horas punta habituales entre semana
+        if ((hour >= 7.5 && hour <= 9.5) || (hour >= 17.5 && hour <= 20.0)) {
+          return { value: '1.35', label: 'Auto (hora punta): Retención' };
+        }
+        if ((hour > 9.5 && hour <= 11.0) || (hour >= 13.5 && hour <= 15.5) || (hour > 20.0 && hour <= 21.0)) {
+          return { value: '1.15', label: 'Auto (tramo activo): Algo denso' };
+        }
+        return { value: '1.00', label: 'Auto (entre semana): Normal' };
+      } else {
+        if (hour >= 11.5 && hour <= 14.5) {
+          return { value: '1.15', label: 'Auto (finde mediodía): Algo denso' };
+        }
+        return { value: '1.00', label: 'Auto (fin de semana): Normal' };
+      }
+    }
+
+    function applyAutoTraffic(force = false) {
+      if (isManualTrafficOverride && !force) return;
+      isManualTrafficOverride = false;
+      const now = new Date();
+      const auto = getAutoTrafficForDate(now);
+      trafficSelect.value = auto.value;
+      trafficAutoLabel.textContent = auto.label;
+    }
+
+    applyAutoTraffic(true);
+
+    trafficSelect.addEventListener('change', () => {
+      isManualTrafficOverride = true;
+      const selectedText = trafficSelect.options[trafficSelect.selectedIndex].text;
+      trafficAutoLabel.textContent = `Manual activo: ${selectedText}`;
+    });
+
+    document.getElementById('btnResetAutoTraffic').addEventListener('click', () => {
+      applyAutoTraffic(true);
+    });
 
     const savedHome = localStorage.getItem('casa_direccion') || 'Orense 68 madrid';
     homeInput.value = savedHome;
@@ -462,6 +545,10 @@
     async function calculateRoute(origin) {
       try {
         statusMsg.textContent = 'Calculando ruta hacia casa...';
+        if (!isManualTrafficOverride) {
+          applyAutoTraffic(false);
+        }
+
         const home = await getHomeCoords();
         const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${home.lon},${home.lat}?overview=full&geometries=geojson&steps=true`;
         const res = await fetch(osrmUrl);
@@ -489,8 +576,13 @@
 
         const distToLimitKm = Math.max(0, totalKm - 20);
         const ratio = totalKm > 0 ? (distToLimitKm / totalKm) : 0;
-        const factor = parseFloat(trafficSelect.value);
-        const durationToLimitMin = Math.round((totalSec * ratio * factor) / 60);
+        const trafficFactor = parseFloat(trafficSelect.value);
+
+        // Ajuste por media de velocidad del vehículo (90, 100 o 120 km/h respecto a 100 km/h base)
+        const selectedSpeed = parseFloat(speedSelect.value) || 100;
+        const speedFactor = 100 / selectedSpeed;
+
+        const durationToLimitMin = Math.max(1, Math.round(((totalSec * ratio) / 60) * trafficFactor * speedFactor));
 
         const [th, tm] = targetSelect.value.split(':').map(Number);
         const targetDate = new Date();
@@ -504,7 +596,7 @@
         document.getElementById('resDuration').textContent = `${durationToLimitMin} min`;
         document.getElementById('resTotalDist').textContent = `${totalKm.toFixed(1)} km`;
         document.getElementById('resBanner').textContent =
-          `✅ Sal a las ${leaveStr} para alcanzar el punto de los 20 km de casa alrededor de las ${targetSelect.value}.`;
+          `✅ Sal a las ${leaveStr} (a ${selectedSpeed} km/h) para alcanzar los 20 km de casa alrededor de las ${targetSelect.value}.`;
 
         resultCard.style.display = 'block';
         statusMsg.textContent = 'Cálculo completado.';
