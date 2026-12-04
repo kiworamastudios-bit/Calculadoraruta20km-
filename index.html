@@ -78,7 +78,7 @@
     .subtitle {
       font-size: 0.82rem;
       color: var(--muted);
-      margin: 0 0 12px 0;
+      margin: 0 0 14px 0;
       line-height: 1.35;
       text-align: center;
     }
@@ -87,7 +87,7 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
       align-items: end;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .field {
       display: flex;
@@ -157,23 +157,33 @@
       color: #6ee7b7;
     }
     .auto-hint {
-      font-size: 0.74rem;
+      font-size: 0.75rem;
       color: #6ee7b7;
-      margin: -2px 0 12px 0;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.22);
+      border-radius: 9px;
+      padding: 7px 10px;
+      margin: 0 0 12px 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
+    .auto-hint.manual-mode {
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.1);
+      border-color: rgba(245, 158, 11, 0.3);
+    }
     .link-btn {
       background: none;
       border: none;
       color: #93c5fd;
-      font-size: 0.74rem;
-      font-weight: 600;
+      font-size: 0.75rem;
+      font-weight: 700;
       padding: 0;
       cursor: pointer;
       text-decoration: underline;
+      white-space: nowrap;
     }
     .presets {
       display: grid;
@@ -349,7 +359,7 @@
         </div>
       </div>
 
-      <div class="auto-hint">
+      <div class="auto-hint" id="trafficHintBox">
         <span id="trafficAutoLabel">Tráfico automático activado según hora y día.</span>
         <button type="button" class="link-btn" id="btnResetAutoTraffic">Recalcular auto</button>
       </div>
@@ -493,6 +503,7 @@
 
     const targetSelect = document.getElementById('targetTime');
     const trafficSelect = document.getElementById('trafficFactor');
+    const trafficHintBox = document.getElementById('trafficHintBox');
     const trafficAutoLabel = document.getElementById('trafficAutoLabel');
     const manualInput = document.getElementById('manualOrigin');
     const manualSuggestions = document.getElementById('manualSuggestions');
@@ -503,6 +514,7 @@
 
     let map, routeLayer, limitMarker;
     let lastLimitCoords = null;
+    let lastRouteMetrics = null;
     let isManualTrafficOverride = false;
     let selectedManualCoords = null;
     let selectedHomeCoords = null;
@@ -519,6 +531,18 @@
         if (val === '20:00') opt.selected = true;
         targetSelect.appendChild(opt);
       }
+    }
+
+    function formatShortAddress(item) {
+      const addr = item.address || {};
+      const road = addr.road || addr.pedestrian || addr.footway || addr.cycleway || '';
+      const house = addr.house_number || '';
+      const streetPart = road ? (house ? `${road}, ${house}` : road) : '';
+      const city = addr.city || addr.town || addr.village || addr.municipality || addr.suburb || '';
+      if (streetPart && city) return `${streetPart}, ${city}`;
+      if (streetPart) return streetPart;
+      if (city) return city;
+      return item.display_name.split(',').slice(0, 2).join(',').trim();
     }
 
     function getAutoTrafficForDate(dateObj) {
@@ -546,6 +570,29 @@
       }
     }
 
+    function updateResultFromCachedRoute() {
+      if (!lastRouteMetrics) return;
+      const { totalKm, totalSec, distToLimitKm, ratio } = lastRouteMetrics;
+      const trafficFactor = parseFloat(trafficSelect.value);
+      const speedFactor = 100 / selectedSpeed;
+      const durationToLimitMin = Math.max(1, Math.round(((totalSec * ratio) / 60) * trafficFactor * speedFactor));
+
+      const [th, tm] = targetSelect.value.split(':').map(Number);
+      const targetDate = new Date();
+      targetDate.setHours(th, tm, 0, 0);
+      const leaveDate = new Date(targetDate.getTime() - durationToLimitMin * 60000);
+      const leaveStr = `${String(leaveDate.getHours()).padStart(2, '0')}:${String(leaveDate.getMinutes()).padStart(2, '0')}`;
+
+      document.getElementById('resLeaveTime').textContent = leaveStr;
+      document.getElementById('resTargetTime').textContent = targetSelect.value;
+      document.getElementById('resDistToLimit').textContent = `${distToLimitKm.toFixed(1)} km`;
+      document.getElementById('resDuration').textContent = `${durationToLimitMin} min`;
+      document.getElementById('resTotalDist').textContent = `${totalKm.toFixed(1)} km`;
+      document.getElementById('resBanner').textContent =
+        `✅ Sal a las ${leaveStr} (a ${selectedSpeed} km/h) para alcanzar los 20 km de casa alrededor de las ${targetSelect.value}.`;
+      resultCard.style.display = 'block';
+    }
+
     function applyAutoTraffic(force = false) {
       if (isManualTrafficOverride && !force) return;
       isManualTrafficOverride = false;
@@ -553,6 +600,7 @@
       const auto = getAutoTrafficForDate(now);
       trafficSelect.value = auto.value;
       trafficAutoLabel.textContent = auto.label;
+      trafficHintBox.classList.remove('manual-mode');
     }
 
     applyAutoTraffic(true);
@@ -561,10 +609,20 @@
       isManualTrafficOverride = true;
       const selectedText = trafficSelect.options[trafficSelect.selectedIndex].text;
       trafficAutoLabel.textContent = `Manual activo: ${selectedText}`;
+      trafficHintBox.classList.add('manual-mode');
+      updateResultFromCachedRoute();
+    });
+
+    targetSelect.addEventListener('change', () => {
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.time === targetSelect.value);
+      });
+      updateResultFromCachedRoute();
     });
 
     document.getElementById('btnResetAutoTraffic').addEventListener('click', () => {
       applyAutoTraffic(true);
+      updateResultFromCachedRoute();
     });
 
     document.querySelectorAll('.speed-btn').forEach(btn => {
@@ -572,10 +630,11 @@
         document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         selectedSpeed = parseFloat(btn.dataset.speed) || 100;
+        updateResultFromCachedRoute();
       });
     });
 
-    const savedHome = localStorage.getItem('casa_direccion') || 'Orense 68 madrid';
+    const savedHome = localStorage.getItem('casa_direccion') || 'Calle del Valle de Amblés, 4, Torrejón de Ardoz';
     homeInput.value = savedHome;
 
     document.getElementById('btnSaveHome').addEventListener('click', () => {
@@ -595,6 +654,7 @@
         document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         targetSelect.value = btn.dataset.time;
+        updateResultFromCachedRoute();
       });
     });
 
@@ -629,14 +689,15 @@
             }
             boxEl.innerHTML = '';
             results.forEach(item => {
+              const cleanLabel = formatShortAddress(item);
               const div = document.createElement('div');
               div.className = 'suggestion-item';
-              div.textContent = item.display_name;
+              div.textContent = cleanLabel;
               div.addEventListener('click', () => {
-                inputEl.value = item.display_name;
+                inputEl.value = cleanLabel;
                 boxEl.style.display = 'none';
                 onSelectSuggestion({
-                  displayName: item.display_name,
+                  displayName: cleanLabel,
                   coords: { lat: parseFloat(item.lat), lon: parseFloat(item.lon) }
                 });
               });
@@ -746,26 +807,10 @@
 
         const distToLimitKm = Math.max(0, totalKm - 20);
         const ratio = totalKm > 0 ? (distToLimitKm / totalKm) : 0;
-        const trafficFactor = parseFloat(trafficSelect.value);
-        const speedFactor = 100 / selectedSpeed;
 
-        const durationToLimitMin = Math.max(1, Math.round(((totalSec * ratio) / 60) * trafficFactor * speedFactor));
+        lastRouteMetrics = { totalKm, totalSec, distToLimitKm, ratio };
+        updateResultFromCachedRoute();
 
-        const [th, tm] = targetSelect.value.split(':').map(Number);
-        const targetDate = new Date();
-        targetDate.setHours(th, tm, 0, 0);
-        const leaveDate = new Date(targetDate.getTime() - durationToLimitMin * 60000);
-        const leaveStr = `${String(leaveDate.getHours()).padStart(2, '0')}:${String(leaveDate.getMinutes()).padStart(2, '0')}`;
-
-        document.getElementById('resLeaveTime').textContent = leaveStr;
-        document.getElementById('resTargetTime').textContent = targetSelect.value;
-        document.getElementById('resDistToLimit').textContent = `${distToLimitKm.toFixed(1)} km`;
-        document.getElementById('resDuration').textContent = `${durationToLimitMin} min`;
-        document.getElementById('resTotalDist').textContent = `${totalKm.toFixed(1)} km`;
-        document.getElementById('resBanner').textContent =
-          `✅ Sal a las ${leaveStr} (a ${selectedSpeed} km/h) para alcanzar los 20 km de casa alrededor de las ${targetSelect.value}.`;
-
-        resultCard.style.display = 'block';
         statusMsg.textContent = 'Cálculo completado.';
         renderMap(origin, limitPoint, coords);
       } catch (err) {
