@@ -258,6 +258,14 @@
       font-size: 0.8rem;
       color: var(--muted);
       margin-top: 10px;
+      line-height: 1.35;
+    }
+    .status.error {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 8px;
+      padding: 8px 10px;
     }
     .result-header {
       display: grid;
@@ -557,6 +565,11 @@
     let selectedHomeCoords = null;
     let selectedSpeed = 100;
 
+    function setStatus(text, isError = false) {
+      statusMsg.textContent = text;
+      statusMsg.classList.toggle('error', isError);
+    }
+
     for (let h = 0; h < 24; h++) {
       for (let m = 0; m < 60; m += 15) {
         const hh = String(h).padStart(2, '0');
@@ -572,10 +585,12 @@
 
     function formatShortAddress(item) {
       const addr = item.address || {};
+      const amenity = addr.hospital || addr.clinic || addr.building || addr.amenity || '';
       const road = addr.road || addr.pedestrian || addr.footway || addr.cycleway || '';
       const house = addr.house_number || '';
       const streetPart = road ? (house ? `${road}, ${house}` : road) : '';
       const city = addr.city || addr.town || addr.village || addr.municipality || addr.suburb || '';
+      if (amenity && city) return `${amenity}, ${city}`;
       if (streetPart && city) return `${streetPart}, ${city}`;
       if (streetPart) return streetPart;
       if (city) return city;
@@ -617,8 +632,11 @@
       const trafficFactor = parseFloat(trafficSelect.value);
       const speedFactor = 100 / selectedSpeed;
 
-      const durationToLimitMin = Math.max(1, Math.round(((totalSec * ratio) / 60) * trafficFactor * speedFactor));
-      const totalDurationMin = Math.max(durationToLimitMin, Math.round(((totalSec) / 60) * trafficFactor * speedFactor));
+      const isAlreadyWithin20 = totalKm <= 20;
+      const durationToLimitMin = isAlreadyWithin20
+        ? 0
+        : Math.max(1, Math.round(((totalSec * ratio) / 60) * trafficFactor * speedFactor));
+      const totalDurationMin = Math.max(1, Math.round(((totalSec) / 60) * trafficFactor * speedFactor));
 
       const [th, tm] = targetSelect.value.split(':').map(Number);
       const targetDate = new Date();
@@ -636,8 +654,14 @@
       document.getElementById('resDistToLimit').textContent = `${distToLimitKm.toFixed(1)} km`;
       document.getElementById('resDuration').textContent = `${durationToLimitMin} min`;
       document.getElementById('resTotalDist').textContent = `${totalKm.toFixed(1)} km`;
-      document.getElementById('resBanner').textContent =
-        `✅ Sal a las ${leaveStr} (a ${selectedSpeed} km/h) para llegar al límite de 20 km a las ${targetSelect.value} y a casa sobre las ${homeStr}.`;
+
+      if (isAlreadyWithin20) {
+        document.getElementById('resBanner').textContent =
+          `✅ Ya estás dentro del radio de 20 km (${totalKm.toFixed(1)} km a casa). Si sales a las ${leaveStr}, llegarás a casa sobre las ${homeStr}.`;
+      } else {
+        document.getElementById('resBanner').textContent =
+          `✅ Sal a las ${leaveStr} (a ${selectedSpeed} km/h) para llegar al límite de 20 km a las ${targetSelect.value} y a casa sobre las ${homeStr}.`;
+      }
       resultCard.style.display = 'block';
     }
 
@@ -694,7 +718,7 @@
       } else {
         localStorage.removeItem('casa_coords');
       }
-      statusMsg.textContent = 'Dirección de casa guardada.';
+      setStatus('Dirección de casa guardada.', false);
     });
 
     document.querySelectorAll('.preset-btn').forEach(btn => {
@@ -784,7 +808,7 @@
         selectedHomeCoords = sel.coords;
         localStorage.setItem('casa_direccion', sel.displayName);
         localStorage.setItem('casa_coords', JSON.stringify({ addr: sel.displayName, coords: sel.coords }));
-        statusMsg.textContent = 'Dirección de casa actualizada.';
+        setStatus('Dirección de casa actualizada.', false);
       },
       () => {
         selectedHomeCoords = null;
@@ -792,11 +816,28 @@
     );
 
     async function geocode(query) {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=es&q=${encodeURIComponent(query)}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (!data || !data.length) throw new Error('No se encontró la dirección: ' + query);
-      return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+      const cleaned = query.trim();
+      const candidates = [cleaned];
+
+      // Variantes tolerantes para nombres de centros, hospitales o municipios compuestos
+      const simplified = cleaned
+        .replace(/\b(quir[oó]n|quiron|universitario|general|de|del|la|el)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (simplified && simplified.toLowerCase() !== cleaned.toLowerCase()) {
+        candidates.push(simplified);
+      }
+
+      for (const q of candidates) {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=es&q=${encodeURIComponent(q)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && data.length) {
+          return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+        }
+      }
+
+      throw new Error(`No se encontró "${cleaned}". Prueba a elegir una de las sugerencias desplegables al escribir.`);
     }
 
     async function getHomeCoords() {
@@ -823,7 +864,7 @@
 
     async function calculateRoute(origin) {
       try {
-        statusMsg.textContent = 'Calculando ruta hacia casa...';
+        setStatus('Calculando ruta hacia casa...', false);
         if (!isManualTrafficOverride) {
           applyAutoTraffic(false);
         }
@@ -859,10 +900,11 @@
         lastRouteMetrics = { totalKm, totalSec, distToLimitKm, ratio };
         updateResultFromCachedRoute();
 
-        statusMsg.textContent = 'Cálculo completado.';
+        setStatus('Cálculo completado.', false);
         renderMap(origin, limitPoint, coords);
       } catch (err) {
-        statusMsg.textContent = 'Error: ' + err.message;
+        resultCard.style.display = 'none';
+        setStatus(err.message, true);
       }
     }
 
@@ -887,13 +929,16 @@
 
     document.getElementById('btnGps').addEventListener('click', () => {
       if (!navigator.geolocation) {
-        statusMsg.textContent = 'Tu navegador no soporta GPS.';
+        setStatus('Tu navegador no soporta GPS.', true);
         return;
       }
-      statusMsg.textContent = 'Obteniendo ubicación GPS...';
+      setStatus('Obteniendo ubicación GPS...', false);
       navigator.geolocation.getCurrentPosition(
         pos => calculateRoute({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-        err => statusMsg.textContent = 'No se pudo obtener el GPS: ' + err.message,
+        err => {
+          resultCard.style.display = 'none';
+          setStatus('No se pudo obtener el GPS: ' + err.message, true);
+        },
         { enableHighAccuracy: true, timeout: 10000 }
       );
     });
@@ -902,11 +947,12 @@
       const q = manualInput.value.trim();
       if (!q) return;
       try {
-        statusMsg.textContent = 'Buscando ubicación manual...';
+        setStatus('Buscando ubicación manual...', false);
         const origin = selectedManualCoords || await geocode(q);
         calculateRoute(origin);
       } catch (err) {
-        statusMsg.textContent = 'Error: ' + err.message;
+        resultCard.style.display = 'none';
+        setStatus(err.message, true);
       }
     });
 
