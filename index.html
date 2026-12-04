@@ -260,23 +260,56 @@
       margin-top: 10px;
     }
     .result-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      align-items: center;
       margin-bottom: 12px;
     }
+    .time-col {
+      display: flex;
+      flex-direction: column;
+    }
+    .time-col.left {
+      align-items: flex-start;
+      text-align: left;
+    }
+    .time-col.center {
+      align-items: center;
+      text-align: center;
+    }
+    .time-col.right {
+      align-items: flex-end;
+      text-align: right;
+    }
+    .time-lbl {
+      font-size: 0.66rem;
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
     .big-time {
-      font-size: 2.3rem;
+      font-size: 1.85rem;
       font-weight: 800;
       color: #34d399;
-      line-height: 1;
+      line-height: 1.05;
       margin-top: 4px;
     }
     .limit-time {
       font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.1;
+      margin-top: 6px;
+    }
+    .home-time {
+      font-size: 1.25rem;
       font-weight: 700;
-      text-align: right;
-      margin-top: 4px;
+      color: #93c5fd;
+      line-height: 1.1;
+      margin-top: 6px;
     }
     .metrics {
       display: grid;
@@ -403,13 +436,17 @@
 
     <div class="card" id="resultCard" style="display:none;">
       <div class="result-header">
-        <div>
-          <div style="font-size:0.72rem;color:var(--muted);font-weight:600;">HORA DE SALIDA</div>
+        <div class="time-col left">
+          <div class="time-lbl">SALIDA</div>
           <div class="big-time" id="resLeaveTime">--:--</div>
         </div>
-        <div>
-          <div style="font-size:0.72rem;color:var(--muted);font-weight:600;text-align:right;">LLEGADA AL LÍMITE</div>
+        <div class="time-col center">
+          <div class="time-lbl">LLEGADA LÍMITE</div>
           <div class="limit-time" id="resTargetTime">--:--</div>
+        </div>
+        <div class="time-col right">
+          <div class="time-lbl">LLEGADA CASA</div>
+          <div class="home-time" id="resHomeTime">--:--</div>
         </div>
       </div>
 
@@ -570,26 +607,37 @@
       }
     }
 
+    function formatTimeHM(dateObj) {
+      return `${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}`;
+    }
+
     function updateResultFromCachedRoute() {
       if (!lastRouteMetrics) return;
       const { totalKm, totalSec, distToLimitKm, ratio } = lastRouteMetrics;
       const trafficFactor = parseFloat(trafficSelect.value);
       const speedFactor = 100 / selectedSpeed;
+
       const durationToLimitMin = Math.max(1, Math.round(((totalSec * ratio) / 60) * trafficFactor * speedFactor));
+      const totalDurationMin = Math.max(durationToLimitMin, Math.round(((totalSec) / 60) * trafficFactor * speedFactor));
 
       const [th, tm] = targetSelect.value.split(':').map(Number);
       const targetDate = new Date();
       targetDate.setHours(th, tm, 0, 0);
+
       const leaveDate = new Date(targetDate.getTime() - durationToLimitMin * 60000);
-      const leaveStr = `${String(leaveDate.getHours()).padStart(2, '0')}:${String(leaveDate.getMinutes()).padStart(2, '0')}`;
+      const homeArrivalDate = new Date(leaveDate.getTime() + totalDurationMin * 60000);
+
+      const leaveStr = formatTimeHM(leaveDate);
+      const homeStr = formatTimeHM(homeArrivalDate);
 
       document.getElementById('resLeaveTime').textContent = leaveStr;
       document.getElementById('resTargetTime').textContent = targetSelect.value;
+      document.getElementById('resHomeTime').textContent = homeStr;
       document.getElementById('resDistToLimit').textContent = `${distToLimitKm.toFixed(1)} km`;
       document.getElementById('resDuration').textContent = `${durationToLimitMin} min`;
       document.getElementById('resTotalDist').textContent = `${totalKm.toFixed(1)} km`;
       document.getElementById('resBanner').textContent =
-        `✅ Sal a las ${leaveStr} (a ${selectedSpeed} km/h) para alcanzar los 20 km de casa alrededor de las ${targetSelect.value}.`;
+        `✅ Sal a las ${leaveStr} (a ${selectedSpeed} km/h) para llegar al límite de 20 km a las ${targetSelect.value} y a casa sobre las ${homeStr}.`;
       resultCard.style.display = 'block';
     }
 
