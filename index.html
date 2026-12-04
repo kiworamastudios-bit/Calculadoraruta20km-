@@ -49,18 +49,38 @@
       border-radius: 14px;
       padding: 14px;
     }
+    .app-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .header-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      margin-bottom: 8px;
+      display: block;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.18);
+    }
     h1 {
       font-size: 1.15rem;
-      margin: 0 0 4px 0;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #34d399;
+      margin: 0 0 6px 0;
+      text-align: center;
+      width: 100%;
     }
     .subtitle {
       font-size: 0.82rem;
       color: var(--muted);
       margin: 0 0 12px 0;
       line-height: 1.35;
+      text-align: center;
     }
     .controls-row {
       display: grid;
@@ -307,7 +327,10 @@
 <body>
   <div class="app">
     <div class="card">
-      <h1>⏱️ Límite 20 km a Casa</h1>
+      <div class="app-header">
+        <img id="headerLogo" class="header-logo" alt="Logo Límite 20 km" />
+        <h1>LÍMITE 20 KM A CASA</h1>
+      </div>
       <p class="subtitle">Calcula a qué hora salir para estar a 20 km reales de casa a la hora exacta.</p>
 
       <div class="controls-row">
@@ -450,6 +473,10 @@
         ctx.fillText('20Km', 96, 155);
 
         const pngUrl = canvas.toDataURL('image/png');
+
+        const headerLogo = document.getElementById('headerLogo');
+        if (headerLogo) headerLogo.src = pngUrl;
+
         const linkIcon = document.createElement('link');
         linkIcon.rel = 'icon';
         linkIcon.type = 'image/png';
