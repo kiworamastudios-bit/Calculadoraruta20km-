@@ -1,547 +1,502 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Salida Límite 20 km</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<style>
-  :root {
-    --bg: #0b1120;
-    --card: #111827;
-    --card-2: #1e293b;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --accent: #10b981;
-    --accent-dark: #059669;
-    --blue: #3b82f6;
-    --amber: #f59e0b;
-    --red: #ef4444;
-    --border: #273549;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body {
-    margin: 0;
-    padding: 14px;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.4;
-  }
-  .app {
-    max-width: 540px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 16px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
-  }
-  h1 {
-    font-size: 1.2rem;
-    margin: 0 0 4px 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .sub {
-    color: var(--muted);
-    font-size: 0.85rem;
-    margin: 0;
-  }
-  .row-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 12px;
-  }
-  label {
-    display: block;
-    font-size: 0.76rem;
-    color: var(--muted);
-    margin-bottom: 5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-  input[type="time"], input[type="text"], select {
-    width: 100%;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--card-2);
-    color: var(--text);
-    font-size: 1rem;
-    outline: none;
-  }
-  input:focus, select:focus {
-    border-color: var(--blue);
-  }
-  .chips {
-    display: flex;
-    gap: 8px;
-    margin-top: 8px;
-    flex-wrap: wrap;
-  }
-  .chip {
-    background: var(--card-2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .chip.active {
-    background: rgba(59, 130, 246, 0.22);
-    border-color: var(--blue);
-    color: #93c5fd;
-  }
-  .btn-primary {
-    width: 100%;
-    margin-top: 14px;
-    padding: 15px;
-    border: none;
-    border-radius: 14px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
-    color: #fff;
-    font-size: 1.02rem;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
-  }
-  .btn-primary:active { transform: scale(0.99); }
-  .btn-secondary {
-    width: 100%;
-    margin-top: 8px;
-    padding: 11px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--card-2);
-    color: var(--text);
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .btn-maps {
-    display: block;
-    text-align: center;
-    text-decoration: none;
-    margin-top: 12px;
-    padding: 13px;
-    border-radius: 12px;
-    background: var(--blue);
-    color: #fff;
-    font-weight: 700;
-    font-size: 0.95rem;
-  }
-  .result-hero {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border);
-  }
-  .big-time {
-    font-size: 2.3rem;
-    font-weight: 800;
-    color: #34d399;
-    line-height: 1.05;
-  }
-  .metrics {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-top: 12px;
-  }
-  .metric {
-    background: var(--card-2);
-    border-radius: 12px;
-    padding: 10px;
-    text-align: center;
-  }
-  .metric .val {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--text);
-  }
-  .metric .lbl {
-    font-size: 0.72rem;
-    color: var(--muted);
-    margin-top: 2px;
-  }
-  .alert {
-    margin-top: 12px;
-    padding: 12px;
-    border-radius: 12px;
-    font-size: 0.88rem;
-    font-weight: 600;
-  }
-  .alert-warn {
-    background: rgba(245, 158, 11, 0.16);
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    color: #fcd34d;
-  }
-  .alert-ok {
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(16, 185, 129, 0.4);
-    color: #6ee7b7;
-  }
-  .status-bar {
-    font-size: 0.82rem;
-    color: var(--muted);
-    margin-top: 10px;
-    min-height: 20px;
-  }
-  #map {
-    height: 260px;
-    width: 100%;
-    border-radius: 14px;
-    border: 1px solid var(--border);
-    margin-top: 10px;
-    z-index: 1;
-  }
-  details {
-    margin-top: 8px;
-  }
-  summary {
-    cursor: pointer;
-    font-size: 0.88rem;
-    color: #93c5fd;
-    font-weight: 600;
-    list-style: none;
-  }
-  .manual-box {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
-  }
-  .inline-btn {
-    margin-top: 8px;
-    padding: 9px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: #0f172a;
-    color: #e2e8f0;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    width: 100%;
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Salida Límite 20 km</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --blue: #2563eb;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    h1 {
+      font-size: 1.15rem;
+      margin: 0 0 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 0 0 12px 0;
+      line-height: 1.35;
+    }
+    /* Fila alineada de Hora Límite y Tráfico */
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .field label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      height: 44px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input[type="text"] {
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 500;
+    }
+    input[type="text"].dark-input {
+      background: var(--card-2);
+      color: var(--text);
+    }
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .preset-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #042f2e;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .btn-primary:active { background: var(--accent-dark); }
+    .btn-secondary {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .section-divider {
+      font-size: 0.8rem;
+      color: #fbbf24;
+      margin: 4px 0 10px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .big-time {
+      font-size: 2.3rem;
+      font-weight: 800;
+      color: #34d399;
+      line-height: 1;
+      margin-top: 4px;
+    }
+    .limit-time {
+      font-size: 1.25rem;
+      font-weight: 700;
+      text-align: right;
+      margin-top: 4px;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .metric-box {
+      background: var(--card-2);
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .metric-val {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+    .metric-lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+    .summary-banner {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.85rem;
+      color: #a7f3d0;
+      line-height: 1.35;
+      margin-bottom: 10px;
+    }
+    .btn-maps {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    #map {
+      width: 100%;
+      height: 220px;
+      border-radius: 12px;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+    }
+  </style>
 </head>
 <body>
-<div class="app">
-  <div class="card">
-    <h1>⏱️ Límite 20 km a Casa</h1>
-    <p class="sub">Calcula a qué hora salir para estar a 20 km reales de casa a la hora exacta.</p>
+  <div class="app">
+    <div class="card">
+      <h1>⏱️ Límite 20 km a Casa</h1>
+      <p class="subtitle">Calcula a qué hora salir para estar a 20 km reales de casa a la hora exacta.</p>
 
-    <div class="row-2">
-      <div>
-        <label for="targetTime">Hora en el límite (20 km)</label>
-        <input type="time" id="targetTime" value="13:30">
-      </div>
-      <div>
-        <label for="trafficFactor">Tráfico / Ritmo</label>
-        <select id="trafficFactor">
-          <option value="1.0">Fluido (1.0x)</option>
-          <option value="1.2" selected>Normal / algo de tráfico (1.2x)</option>
-          <option value="1.45">Denso / retenciones (1.45x)</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="chips">
-      <button type="button" class="chip" onclick="setQuickTime('13:30')">13:30</button>
-      <button type="button" class="chip" onclick="setQuickTime('15:30')">15:30</button>
-      <button type="button" class="chip" onclick="setQuickTime('18:00')">18:00</button>
-      <button type="button" class="chip" onclick="setQuickTime('20:00')">20:00</button>
-    </div>
-
-    <button type="button" class="btn-primary" onclick="calculateFromGPS()">📍 Calcular hora de salida ahora</button>
-
-    <details id="manualDetails" open>
-      <summary>✍️ Ubicación manual / Sin GPS o configurar casa</summary>
-      <div class="manual-box">
-        <label for="manualOrigin">Tu ubicación actual (municipio, calle o polígono)</label>
-        <input type="text" id="manualOrigin" placeholder="Ej: Valdemoro, Madrid o A-4 km 25">
-        <button type="button" class="inline-btn" onclick="calculateFromManual()">Calcular desde esta ubicación manual</button>
-
-        <div style="margin-top: 12px;">
-          <label for="homeAddress">Dirección de casa (guardada en el móvil)</label>
-          <input type="text" id="homeAddress" value="Torrejón de Ardoz, Madrid">
-          <button type="button" class="inline-btn" onclick="saveHomeAddress()">Guardar dirección de casa</button>
+      <div class="controls-row">
+        <div class="field">
+          <label for="targetTime">Hora límite (20 km)</label>
+          <select id="targetTime"></select>
+        </div>
+        <div class="field">
+          <label for="trafficFactor">Tráfico / Ritmo</label>
+          <select id="trafficFactor">
+            <option value="0.90">Fluido</option>
+            <option value="1.00" selected>Normal</option>
+            <option value="1.15">Algo denso</option>
+            <option value="1.35">Retención</option>
+          </select>
         </div>
       </div>
-    </details>
 
-    <div id="statusBar" class="status-bar">Listo para calcular.</div>
-  </div>
+      <div class="presets">
+        <button type="button" class="preset-btn" data-time="13:30">13:30</button>
+        <button type="button" class="preset-btn" data-time="15:30">15:30</button>
+        <button type="button" class="preset-btn" data-time="18:00">18:00</button>
+        <button type="button" class="preset-btn active" data-time="20:00">20:00</button>
+      </div>
 
-  <div class="card" id="resultCard" style="display:none;">
-    <div class="result-hero">
-      <div>
-        <div style="font-size:0.75rem; color:var(--muted); font-weight:700;">HORA DE SALIDA</div>
-        <div class="big-time" id="departTime">--:--</div>
+      <button type="button" class="btn-primary" id="btnGps">📍 Calcular hora de salida ahora</button>
+
+      <div class="section-divider">✍️ Ubicación manual / Sin GPS o configurar casa</div>
+
+      <div class="field" style="margin-bottom: 8px;">
+        <label for="manualOrigin">Tu ubicación actual (municipio, calle o polígono)</label>
+        <input type="text" id="manualOrigin" placeholder="Ej: Torrejón de Ardoz" />
+        <button type="button" class="btn-secondary" id="btnManual">Calcular desde esta ubicación manual</button>
       </div>
-      <div style="text-align:right;">
-        <div style="font-size:0.75rem; color:var(--muted);">LLEGADA AL LÍMITE</div>
-        <div style="font-size:1.15rem; font-weight:700;" id="arrivalAtLimit">--:--</div>
+
+      <div class="field">
+        <label for="homeAddress">Dirección de casa (guardada en el móvil)</label>
+        <input type="text" id="homeAddress" class="dark-input" placeholder="Calle, número, ciudad" />
+        <button type="button" class="btn-secondary" id="btnSaveHome">Guardar dirección de casa</button>
       </div>
+
+      <div class="status" id="statusMsg">Listo para calcular.</div>
     </div>
 
-    <div class="metrics">
-      <div class="metric">
-        <div class="val" id="distToLimit">-- km</div>
-        <div class="lbl">Hasta punto 20 km</div>
+    <div class="card" id="resultCard" style="display:none;">
+      <div class="result-header">
+        <div>
+          <div style="font-size:0.72rem;color:var(--muted);font-weight:600;">HORA DE SALIDA</div>
+          <div class="big-time" id="resLeaveTime">--:--</div>
+        </div>
+        <div>
+          <div style="font-size:0.72rem;color:var(--muted);font-weight:600;text-align:right;">LLEGADA AL LÍMITE</div>
+          <div class="limit-time" id="resTargetTime">--:--</div>
+        </div>
       </div>
-      <div class="metric">
-        <div class="val" id="timeToLimit">-- min</div>
-        <div class="lbl">Tiempo al límite</div>
+
+      <div class="metrics">
+        <div class="metric-box">
+          <div class="metric-val" id="resDistToLimit">-- km</div>
+          <div class="metric-lbl">Hasta punto 20 km</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val" id="resDuration">-- min</div>
+          <div class="metric-lbl">Tiempo al límite</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val" id="resTotalDist">-- km</div>
+          <div class="metric-lbl">Distancia hoy a casa</div>
+        </div>
       </div>
-      <div class="metric">
-        <div class="val" id="currentDistHome">-- km</div>
-        <div class="lbl">Distancia hoy a casa</div>
-      </div>
+
+      <div class="summary-banner" id="resBanner"></div>
+
+      <button type="button" class="btn-maps" id="btnOpenMaps">🗺️ Abrir punto de los 20 km en Google Maps</button>
+      <div id="map"></div>
     </div>
-
-    <div id="alertBox" class="alert alert-ok" style="display:none;"></div>
-
-    <a id="mapsLink" class="btn-maps" href="#" target="_blank" rel="noopener">🗺️ Abrir punto de los 20 km en Google Maps</a>
   </div>
 
-  <div class="card">
-    <div style="font-size:0.85rem; font-weight:700; color:var(--muted);">🗺️ Mapa de ruta y anillo de 20 km</div>
-    <div id="map"></div>
-  </div>
-</div>
+  <script>
+    const targetSelect = document.getElementById('targetTime');
+    const trafficSelect = document.getElementById('trafficFactor');
+    const manualInput = document.getElementById('manualOrigin');
+    const homeInput = document.getElementById('homeAddress');
+    const statusMsg = document.getElementById('statusMsg');
+    const resultCard = document.getElementById('resultCard');
 
-<script>
-const LIMIT_KM = 20.0;
-const DEFAULT_HOME = "Torrejón de Ardoz, Madrid";
-let map, routeLayer, markersLayer, circleLayer;
+    let map, routeLayer, limitMarker;
+    let lastLimitCoords = null;
 
-function initMap() {
-  map = L.map('map').setView([40.4503, -3.4897], 10);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap'
-  }).addTo(map);
-  routeLayer = L.layerGroup().addTo(map);
-  markersLayer = L.layerGroup().addTo(map);
-  circleLayer = L.layerGroup().addTo(map);
-}
-
-function setStatus(msg) {
-  document.getElementById('statusBar').textContent = msg;
-}
-
-function setQuickTime(t) {
-  document.getElementById('targetTime').value = t;
-}
-
-function getHomeAddress() {
-  return localStorage.getItem('homeAddress20km') || DEFAULT_HOME;
-}
-
-function saveHomeAddress() {
-  const val = document.getElementById('homeAddress').value.trim();
-  if (!val) return;
-  localStorage.setItem('homeAddress20km', val);
-  setStatus("Dirección de casa guardada: " + val);
-}
-
-async function geocode(query) {
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
-  const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-  const data = await res.json();
-  if (!data || !data.length) throw new Error("No se encontró la ubicación: " + query);
-  return {
-    lat: parseFloat(data[0].lat),
-    lon: parseFloat(data[0].lon),
-    label: data[0].display_name
-  };
-}
-
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const R = 6371;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-}
-
-async function getOSRMRoute(origin, dest) {
-  const url = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&steps=true`;
-  const res = await fetch(url);
-  const data = await res.json();
-  if (!data.routes || !data.routes.length) throw new Error("No se pudo calcular la ruta por carretera.");
-  return data.routes[0];
-}
-
-function findPointAtRemainingKm(coords, totalKm, remainingTargetKm) {
-  // coords are [lon, lat]
-  const distFromStartTarget = Math.max(0, totalKm - remainingTargetKm);
-  let accKm = 0;
-  for (let i = 1; i < coords.length; i++) {
-    const [lon1, lat1] = coords[i-1];
-    const [lon2, lat2] = coords[i];
-    const segKm = haversineKm(lat1, lon1, lat2, lon2);
-    if (accKm + segKm >= distFromStartTarget && segKm > 0) {
-      const ratio = (distFromStartTarget - accKm) / segKm;
-      const lat = lat1 + (lat2 - lat1) * ratio;
-      const lon = lon1 + (lon2 - lon1) * ratio;
-      return { lat, lon, kmFromOrigin: distFromStartTarget };
-    }
-    accKm += segKm;
-  }
-  const last = coords[coords.length - 1];
-  return { lat: last[1], lon: last[0], kmFromOrigin: totalKm };
-}
-
-function formatTime(dateObj) {
-  return dateObj.toTimeString().slice(0, 5);
-}
-
-function getTargetDateToday() {
-  const val = document.getElementById('targetTime').value || "13:30";
-  const [hh, mm] = val.split(':').map(Number);
-  const now = new Date();
-  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
-  if (target < now && (now - target) > 6 * 3600 * 1000) {
-    target.setDate(target.getDate() + 1);
-  }
-  return target;
-}
-
-async function runCalculation(origin) {
-  try {
-    setStatus("Buscando casa y calculando ruta real por carretera...");
-    const homeQuery = getHomeAddress();
-    const home = await geocode(homeQuery);
-    const route = await getOSRMRoute(origin, home);
-
-    const coords = route.geometry.coordinates;
-    const totalKm = route.distance / 1000;
-    const baseSec = route.duration;
-    const factor = parseFloat(document.getElementById('trafficFactor').value || "1.2");
-
-    const limitPoint = findPointAtRemainingKm(coords, totalKm, LIMIT_KM);
-    const distToLimitKm = Math.max(0, totalKm - LIMIT_KM);
-    const fractionToLimit = totalKm > 0 ? Math.min(1, distToLimitKm / totalKm) : 0;
-    const secondsToLimit = baseSec * fractionToLimit * factor;
-    const minutesToLimit = Math.round(secondsToLimit / 60);
-
-    const targetDate = getTargetDateToday();
-    const departDate = new Date(targetDate.getTime() - secondsToLimit * 1000);
-
-    document.getElementById('resultCard').style.display = 'block';
-    document.getElementById('departTime').textContent = formatTime(departDate);
-    document.getElementById('arrivalAtLimit').textContent = formatTime(targetDate);
-    document.getElementById('distToLimit').textContent = distToLimitKm.toFixed(1) + " km";
-    document.getElementById('timeToLimit').textContent = minutesToLimit + " min";
-    document.getElementById('currentDistHome').textContent = totalKm.toFixed(1) + " km";
-
-    const alertBox = document.getElementById('alertBox');
-    alertBox.style.display = 'block';
-    if (totalKm <= LIMIT_KM) {
-      const diffKm = (LIMIT_KM - totalKm).toFixed(1);
-      alertBox.className = 'alert alert-warn';
-      alertBox.textContent = `⚠️ Ya estás dentro de los 20 km de casa (a ${totalKm.toFixed(1)} km por carretera). Si necesitas estar a 20 km a las ${formatTime(targetDate)}, tendrías que alejarte unos ${diffKm} km hacia atrás y volver a calcular.`;
-    } else {
-      const now = new Date();
-      if (departDate <= now) {
-        alertBox.className = 'alert alert-warn';
-        alertBox.textContent = `⚠️ Ya ha pasado o está en curso tu hora ideal de salida (${formatTime(departDate)}) para llegar a las ${formatTime(targetDate)} al límite de 20 km.`;
-      } else {
-        alertBox.className = 'alert alert-ok';
-        alertBox.textContent = `✅ Sal a las ${formatTime(departDate)} para alcanzar el punto de los 20 km de casa alrededor de las ${formatTime(targetDate)}.`;
+    // Rellenar horas cada 15 min
+    for (let h = 0; h < 24; h++) {
+      for (let m = 0; m < 60; m += 15) {
+        const hh = String(h).padStart(2, '0');
+        const mm = String(m).padStart(2, '0');
+        const val = `${hh}:${mm}`;
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        if (val === '20:00') opt.selected = true;
+        targetSelect.appendChild(opt);
       }
     }
 
-    const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lon}&destination=${limitPoint.lat},${limitPoint.lon}&travelmode=driving`;
-    document.getElementById('mapsLink').href = mapsUrl;
+    // Cargar casa guardada
+    const savedHome = localStorage.getItem('casa_direccion') || 'Orense 68 madrid';
+    homeInput.value = savedHome;
 
-    routeLayer.clearLayers();
-    markersLayer.clearLayers();
-    circleLayer.clearLayers();
+    document.getElementById('btnSaveHome').addEventListener('click', () => {
+      const val = homeInput.value.trim();
+      if (!val) return;
+      localStorage.setItem('casa_direccion', val);
+      localStorage.removeItem('casa_coords');
+      statusMsg.textContent = 'Dirección de casa guardada.';
+    });
 
-    const latLngs = coords.map(c => [c[1], c[0]]);
-    const polyline = L.polyline(latLngs, { color: '#3b82f6', weight: 5 }).addTo(routeLayer);
-
-    L.circleMarker([origin.lat, origin.lon], { radius: 7, color: '#10b981', fillOpacity: 0.9 })
-      .bindPopup("Salida actual").addTo(markersLayer);
-
-    L.circleMarker([limitPoint.lat, limitPoint.lon], { radius: 8, color: '#f59e0b', fillOpacity: 0.95 })
-      .bindPopup("Punto a 20 km de casa").addTo(markersLayer);
-
-    L.circleMarker([home.lat, home.lon], { radius: 7, color: '#ef4444', fillOpacity: 0.9 })
-      .bindPopup("Casa").addTo(markersLayer);
-
-    L.circle([home.lat, home.lon], {
-      radius: LIMIT_KM * 1000,
-      color: '#f59e0b',
-      weight: 2,
-      dashArray: '6,6',
-      fill: false
-    }).addTo(circleLayer);
-
-    map.fitBounds(polyline.getBounds(), { padding: [24, 24] });
-    setStatus("Cálculo completado.");
-  } catch (err) {
-    setStatus("❌ " + err.message);
-  }
-}
-
-function calculateFromGPS() {
-  if (!navigator.geolocation) {
-    setStatus("❌ Tu navegador no soporta geolocalización. Usa la ubicación manual.");
-    document.getElementById('manualDetails').open = true;
-    return;
-  }
-  setStatus("Obteniendo posición GPS...");
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      runCalculation({
-        lat: pos.coords.latitude,
-        lon: pos.coords.longitude,
-        label: "GPS actual"
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        targetSelect.value = btn.dataset.time;
       });
-    },
-    () => {
-      setStatus("⚠️ Permiso GPS denegado o no disponible. Escribe tu ubicación manual abajo.");
-      document.getElementById('manualDetails').open = true;
-    },
-    { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
-  );
-}
+    });
 
-async function calculateFromManual() {
-  const q = document.getElementById('manualOrigin').value.trim();
-  if (!q) {
-    setStatus("Escribe un municipio, calle o punto de salida primero.");
-    return;
-  }
-  try {
-    setStatus("Localizando punto de partida...");
-    const orig = await geocode(q);
-    await runCalculation(orig);
-  } catch (err) {
-    setStatus("❌ " + err.message);
-  }
-}
+    async function geocode(query) {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!data || !data.length) throw new Error('No se encontró la dirección: ' + query);
+      return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+    }
 
-window.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('homeAddress').value = getHomeAddress();
-  initMap();
-});
-</script>
+    async function getHomeCoords() {
+      const addr = homeInput.value.trim();
+      const cached = localStorage.getItem('casa_coords');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed.addr === addr) return parsed.coords;
+      }
+      const coords = await geocode(addr);
+      localStorage.setItem('casa_coords', JSON.stringify({ addr, coords }));
+      return coords;
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    async function calculateRoute(origin) {
+      try {
+        statusMsg.textContent = 'Calculando ruta hacia casa...';
+        const home = await getHomeCoords();
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${home.lon},${home.lat}?overview=full&geometries=geojson&steps=true`;
+        const res = await fetch(osrmUrl);
+        const data = await res.json();
+        if (!data.routes || !data.routes.length) throw new Error('No se pudo trazar ruta por carretera.');
+
+        const route = data.routes[0];
+        const coords = route.geometry.coordinates; // [lon, lat]
+        const totalKm = route.distance / 1000;
+        const totalSec = route.duration;
+
+        // Recorrer desde casa (final) hacia origen hasta acumular 20 km reales por carretera
+        let accKm = 0;
+        let limitIdx = 0;
+        for (let i = coords.length - 1; i > 0; i--) {
+          const segKm = haversineKm(coords[i][1], coords[i][0], coords[i - 1][1], coords[i - 1][0]);
+          if (accKm + segKm >= 20) {
+            limitIdx = i - 1;
+            break;
+          }
+          accKm += segKm;
+        }
+
+        const limitPoint = { lat: coords[limitIdx][1], lon: coords[limitIdx][0] };
+        lastLimitCoords = limitPoint;
+
+        const distToLimitKm = Math.max(0, totalKm - 20);
+        const ratio = totalKm > 0 ? (distToLimitKm / totalKm) : 0;
+        const factor = parseFloat(trafficSelect.value);
+        const durationToLimitMin = Math.round((totalSec * ratio * factor) / 60);
+
+        const [th, tm] = targetSelect.value.split(':').map(Number);
+        const targetDate = new Date();
+        targetDate.setHours(th, tm, 0, 0);
+        const leaveDate = new Date(targetDate.getTime() - durationToLimitMin * 60000);
+        const leaveStr = `${String(leaveDate.getHours()).padStart(2, '0')}:${String(leaveDate.getMinutes()).padStart(2, '0')}`;
+
+        document.getElementById('resLeaveTime').textContent = leaveStr;
+        document.getElementById('resTargetTime').textContent = targetSelect.value;
+        document.getElementById('resDistToLimit').textContent = `${distToLimitKm.toFixed(1)} km`;
+        document.getElementById('resDuration').textContent = `${durationToLimitMin} min`;
+        document.getElementById('resTotalDist').textContent = `${totalKm.toFixed(1)} km`;
+        document.getElementById('resBanner').textContent =
+          `✅ Sal a las ${leaveStr} para alcanzar el punto de los 20 km de casa alrededor de las ${targetSelect.value}.`;
+
+        resultCard.style.display = 'block';
+        statusMsg.textContent = 'Cálculo completado.';
+        renderMap(origin, limitPoint, coords);
+      } catch (err) {
+        statusMsg.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    function renderMap(origin, limitPoint, coords) {
+      if (!map) {
+        map = L.map('map').setView([limitPoint.lat, limitPoint.lon], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap'
+        }).addTo(map);
+      }
+      if (routeLayer) map.removeLayer(routeLayer);
+      if (limitMarker) map.removeLayer(limitMarker);
+
+      const latLngs = coords.map(c => [c[1], c[0]]);
+      routeLayer = L.polyline(latLngs, { color: '#10b981', weight: 4 }).addTo(map);
+      limitMarker = L.marker([limitPoint.lat, limitPoint.lon]).addTo(map)
+        .bindPopup('Punto límite 20 km de casa').openPopup();
+
+      map.fitBounds(routeLayer.getBounds(), { padding: [20, 20] });
+      setTimeout(() => map.invalidateSize(), 150);
+    }
+
+    document.getElementById('btnGps').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        statusMsg.textContent = 'Tu navegador no soporta GPS.';
+        return;
+      }
+      statusMsg.textContent = 'Obteniendo ubicación GPS...';
+      navigator.geolocation.getCurrentPosition(
+        pos => calculateRoute({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+        err => statusMsg.textContent = 'No se pudo obtener el GPS: ' + err.message,
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
+
+    document.getElementById('btnManual').addEventListener('click', async () => {
+      const q = manualInput.value.trim();
+      if (!q) return;
+      try {
+        statusMsg.textContent = 'Buscando ubicación manual...';
+        const origin = await geocode(q);
+        calculateRoute(origin);
+      } catch (err) {
+        statusMsg.textContent = 'Error: ' + err.message;
+      }
+    });
+
+    document.getElementById('btnOpenMaps').addEventListener('click', () => {
+      if (!lastLimitCoords) return;
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${lastLimitCoords.lat},${lastLimitCoords.lon}&travelmode=driving`;
+      window.open(url, '_blank');
+    });
+  </script>
 </body>
 </html>
