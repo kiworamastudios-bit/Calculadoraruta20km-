@@ -5,17 +5,5 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b1120",
-  "theme_color": "#0b1120",
-  "icons": [
-    {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%230b1120'/%3E%3Crect x='50' y='14' width='20' height='8' rx='4' fill='%2310b981'/%3E%3Crect x='57' y='21' width='6' height='7' fill='%2310b981'/%3E%3Crect x='84' y='26' width='12' height='7' rx='3' transform='rotate(42 84 26)' fill='%2310b981'/%3E%3Ccircle cx='60' cy='62' r='34' fill='none' stroke='%2310b981' stroke-width='7'/%3E%3Cpath d='M60 40v22' stroke='%2334d399' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='60' cy='62' r='5' fill='%2334d399'/%3E%3Cpath d='M42 54c-4.4 0-8 3.6-8 8 0 6 8 14 8 14s8-8 8-14c0-4.4-3.6-8-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z' fill='%2334d399'/%3E%3Cpath d='M46 79c8 4 16-4 24 0s4 10-2 11' fill='none' stroke='%2334d399' stroke-width='3' stroke-dasharray='4 4' stroke-linecap='round'/%3E%3Crect x='33' y='88' width='54' height='20' rx='10' fill='%230b1120' stroke='%2310b981' stroke-width='4'/%3E%3Ctext x='60' y='102' text-anchor='middle' font-family='system-ui,sans-serif' font-size='13' font-weight='800' fill='%2334d399'%3E20Km%3C/text%3E%3C/svg%3E",
-      "sizes": "192x192",
-      "type": "image/svg+xml"
-    },
-    {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%230b1120'/%3E%3Crect x='50' y='14' width='20' height='8' rx='4' fill='%2310b981'/%3E%3Crect x='57' y='21' width='6' height='7' fill='%2310b981'/%3E%3Crect x='84' y='26' width='12' height='7' rx='3' transform='rotate(42 84 26)' fill='%2310b981'/%3E%3Ccircle cx='60' cy='62' r='34' fill='none' stroke='%2310b981' stroke-width='7'/%3E%3Cpath d='M60 40v22' stroke='%2334d399' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='60' cy='62' r='5' fill='%2334d399'/%3E%3Cpath d='M42 54c-4.4 0-8 3.6-8 8 0 6 8 14 8 14s8-8 8-14c0-4.4-3.6-8-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z' fill='%2334d399'/%3E%3Cpath d='M46 79c8 4 16-4 24 0s4 10-2 11' fill='none' stroke='%2334d399' stroke-width='3' stroke-dasharray='4 4' stroke-linecap='round'/%3E%3Crect x='33' y='88' width='54' height='20' rx='10' fill='%230b1120' stroke='%2310b981' stroke-width='4'/%3E%3Ctext x='60' y='102' text-anchor='middle' font-family='system-ui,sans-serif' font-size='13' font-weight='800' fill='%2334d399'%3E20Km%3C/text%3E%3C/svg%3E",
-      "sizes": "512x512",
-      "type": "image/svg+xml"
-    }
-  ]
+  "theme_color": "#0b1120"
 }
