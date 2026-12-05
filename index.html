@@ -161,7 +161,7 @@
     }
     .suggestions-box {
       position: absolute;
-      top: 68px;
+      top: 48px;
       left: 0;
       right: 0;
       background: #0f172a;
@@ -172,6 +172,9 @@
       max-height: 230px;
       overflow-y: auto;
       display: none;
+    }
+    .field.has-label .suggestions-box {
+      top: 68px;
     }
     .suggestion-item {
       padding: 10px 12px;
@@ -428,11 +431,11 @@
       <p class="subtitle">Calcula a qué hora salir para estar a 20 km reales de casa a la hora exacta.</p>
 
       <div class="controls-row">
-        <div class="field">
+        <div class="field has-label">
           <label for="targetTime">Hora límite (20 km)</label>
           <select id="targetTime"></select>
         </div>
-        <div class="field">
+        <div class="field has-label">
           <label for="trafficFactor">Tráfico / Ritmo</label>
           <select id="trafficFactor">
             <option value="0.90">Fluido</option>
@@ -450,9 +453,9 @@
 
       <div class="presets">
         <button type="button" class="preset-btn" data-time="13:30">13:30</button>
-        <button type="button" class="preset-btn" data-time="15:30">15:30</button>
+        <button type="button" class="preset-btn active" data-time="15:30">15:30</button>
         <button type="button" class="preset-btn" data-time="18:00">18:00</button>
-        <button type="button" class="preset-btn active" data-time="20:00">20:00</button>
+        <button type="button" class="preset-btn" data-time="20:00">20:00</button>
       </div>
 
       <div class="speed-group">
@@ -466,10 +469,9 @@
 
       <button type="button" class="btn-primary" id="btnGps">📍 Calcular hora de salida ahora</button>
 
-      <div class="section-divider">✍️ Ubicación manual / Sin GPS o configurar casa</div>
+      <div class="section-divider">✍️ Configuración manual / Sin GPS</div>
 
-      <div class="field" style="margin-bottom: 8px;">
-        <label for="manualOrigin">Tu ubicación actual (hospital, centro comercial, calle...)</label>
+      <div class="field" style="margin-bottom: 10px;">
         <div class="input-wrap">
           <input type="text" id="manualOrigin" placeholder="Ej: Hospital Villalba o Parque Corredor" autocomplete="off" />
           <button type="button" class="clear-input-btn" id="btnClearManual" title="Borrar ubicación">✕</button>
@@ -478,7 +480,7 @@
         <button type="button" class="btn-secondary" id="btnManual">Calcular desde esta ubicación manual</button>
       </div>
 
-      <div class="field">
+      <div class="field has-label">
         <label for="homeAddress">Dirección de casa (guardada en el móvil)</label>
         <div class="input-wrap">
           <input type="text" id="homeAddress" class="dark-input" placeholder="Calle, número, ciudad" autocomplete="off" />
@@ -627,7 +629,7 @@
         const opt = document.createElement('option');
         opt.value = val;
         opt.textContent = val;
-        if (val === '20:00') opt.selected = true;
+        if (val === '15:30') opt.selected = true;
         targetSelect.appendChild(opt);
       }
     }
